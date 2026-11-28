@@ -156,9 +156,10 @@ def apply(files):
     narcio.save(files, MODEL_ARC, m + added)
     raised = raise_buttons(files)
     doors = fix_doorways(files)
+    exits = fix_exit_warps(files)
     return (f'sunyshore_gym: zones {sorted(ours)} -> gimmick {GIMMICK}' + (f' (replacing {clash})' if clash else '') +
             f'; Pearl\'s gear models 458-464 = a/2/9/5 files {len(m)}-{len(m) + 6}; {raised} buttons at walkway height'
-            f'; doorways {doors}')
+            f'; doorways {doors}; exit warps {exits}')
 
 
 EXITS = [(8, 2), (9, 2), None]     # the rooms' exits north (Pearl's warps to the next room; room 3 has none)
@@ -190,6 +191,38 @@ def fix_doorways(files):
         chunks[c] = pearl_chunk.rebuild(magic, other['model'], [bytes(t)], other['props'])
         done.append((zone, (x, z)))
     narcio.save(files, 8, chunks)
+    return done
+
+
+def fix_exit_warps(files):
+    """The exit warps at the height the player walks on the doorway: the platform's (fix_doorways gives the doorway the
+    platform's surface, 13.98 / 61.98 units). sinnoh_events gives a step-on warp its own tile's height, and the doorway's
+    is the BDHC's 16 / 64 (since the ground comes from the BDHC: Platinum always, Pearl and Diamond since 1.0.1). Black 2
+    takes a warp only within 2 whole units of the walker (ov012 CheckWarpPositionMatch: 13 against 14..18), so the
+    player stood in the doorway and room 1's exit never fired (Griseous Platinum 1.1, a player's report 2026-11-27; seen
+    the same in DeSmuME). Each exit warp takes the height of the platform tile in front of it (z + 1)."""
+    import zoneheaders
+    from zones import parse_entities, build_entities
+    headers, _ = zoneheaders.load(files)
+    ents = narcio.load(files, 126)
+    zs = {z['name']: z for z in json.load(open(os.path.join(version.WORLD_WORK, 'zones.json')))}
+    heights = json.load(open(os.path.join(ROOT, 'work', 'world', 'heights_rooms.json')))
+    done = []
+    for r, zone in enumerate(zones()):
+        if EXITS[r] is None:
+            continue
+        x, z = EXITS[r]
+        mat = json.load(open(os.path.join(version.WORLD_WORK, 'matrices', f'{zs[ROOMS[r]]["matrix"]:03d}.json')))
+        chunk = mat['maps'][0][0]
+        y = heights[str(chunk)][f'{x},{z + 1}']
+        k = headers[zone]['entities']
+        e, _ = parse_entities(ents[k])
+        ws = [w for w in e['warps'] if (w['tile_x'], w['tile_z']) == (x, z)]
+        assert len(ws) == 1 and ws[0]['type'] == 0, (zone, ws)
+        old, ws[0]['y'] = ws[0]['y'], y
+        ents[k] = build_entities(e, ents[k])
+        done.append((zone, (x, z), old, y))
+    narcio.save(files, 126, ents)
     return done
 
 

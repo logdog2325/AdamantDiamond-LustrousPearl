@@ -160,6 +160,16 @@ def write_heights(jobs=6):
     print(f'{len(first)} chunks ({len(todo)} converted now) -> {HEIGHTS}')
 
 
+def require_heights(why=''):
+    """HEIGHTS, this version's own converted heights (--heights), or stop (2026-11-28: pearl_story's moved warps took the
+    last build's work/world, Diamond's after a Diamond build). A Platinum generate never falls back on work/world."""
+    names = ('heights_overworld.json', 'heights_rooms.json', 'heights_overworld_low.json', 'heights_rooms_low.json')
+    if not all(os.path.exists(os.path.join(HEIGHTS, n)) for n in names):
+        raise SystemExit(f'{HEIGHTS} has no converted heights{" (" + why + ")" if why else ""}: run '
+                         f'PEARL_VERSION={version.VERSION} python3 b2tools/platinum_events.py --heights first')
+    return HEIGHTS
+
+
 def version_heights(pe):
     """pearl_events.Heights reading this version's converted heights (HEIGHTS) where --heights wrote them, else the last
     build's (work/world)."""

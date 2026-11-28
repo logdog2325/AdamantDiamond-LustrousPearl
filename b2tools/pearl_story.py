@@ -1953,6 +1953,7 @@ def heights():
         import pearl_events
         if version.PLATINUM:
             import platinum_events
+            platinum_events.require_heights('pearl_story grid_y')         # (never the last build's: 2026-11-28)
             _HEIGHTS = platinum_events.version_heights(pearl_events)
         else:
             _HEIGHTS = pearl_events.Heights()
@@ -2062,31 +2063,50 @@ def h_setobjdir(tr, a, vals, name):
 _PLANNER = None
 
 
+def warp_planner():
+    """The sinnoh_events.Planner h_setwarp asks. Platinum: with Platinum's own converted heights (platinum_events
+    --heights), never work/world's, which hold the LAST build's: after a Pearl or Diamond build those are Pearl's, and
+    four zones' moved warps took them (Iron Island B3F, Acuity Lakefront, Mt. Coronet 6F and north 1F room 2: 16 to 96
+    units off, so they never fired; Griseous Platinum 1.0.1 and a first 1.1.1 build, found 2026-11-28). A Platinum run
+    without them stops."""
+    global _PLANNER
+    if _PLANNER is None:
+        from patches import sinnoh_events
+        own = None
+        if version.PLATINUM:
+            import platinum_events
+            own = platinum_events.require_heights('pearl_story SetWarpEventPos')
+        _PLANNER = sinnoh_events.Planner(heights_dir=own)
+    return _PLANNER
+
+
+def warp_event_y(pl, zone, i, x, z):
+    """y (16-unit steps) for warp i of zone moved to (x, z) by SetWarpEventPos (h_setwarp; warp_heights_check)."""
+    ws = pl.warps(zone['id'])[0] if zone['id'] in pl.b2_of else []
+    if i >= len(ws):
+        return 0
+    w = ws[i]
+    units = (w['y'] ^ 0x8000) - 0x8000                  # the warp's own height (s16)
+    if x < 0x4000 and z < 0x4000:
+        step = {0: (0, -1), 1: (0, -1), 2: (0, 1), 3: (-1, 0), 4: (1, 0)}.get(w['dir'], (0, 0))
+        fx, fz = (x, z) if w['type'] in (0, 1) else (x + step[0], z + step[1])
+        t = pl.tile(pl.matrix(zone['matrix']), fx, fz)
+        if t is not None and t[2] is not None:
+            units = t[2]
+    return int(round(units / 16))
+
+
 @handler('SetWarpEventPos')
 def h_setwarp(tr, a, vals, name):
     """Black 2 places the warp at y = arg * 16 units and fires it within 2 units of the walker's height
     (ObjInitWarpGPos, ov012 SetZoneWarpLocation / CheckWarpPositionMatch): y is the height, in 16-unit steps rounded,
     of the tile the player fires it from (a mat: its own tile; a bump warp: the tile its dir steps from). Before
-    2026-10-20 y was 0: Valley Windworks' door, moved back to (243, 654) on 80-unit ground, would never fire."""
-    global _PLANNER
+    2026-10-20 y was 0: Valley Windworks' door, moved back to (243, 654) on 80-unit ground, would never fire.
+    The heights: warp_planner (Platinum's own); b2tools/warp_heights_check.py checks every moved warp."""
     i, x, z = vals
     y = 0
     if tr.zone_file and i < 0x4000:
-        if _PLANNER is None:
-            from patches import sinnoh_events
-            _PLANNER = (sinnoh_events, sinnoh_events.Planner())
-        se, pl = _PLANNER
-        ws = pl.warps(tr.job.zone['id'])[0] if tr.job.zone['id'] in pl.b2_of else []
-        if i < len(ws):
-            w = ws[i]
-            units = (w['y'] ^ 0x8000) - 0x8000                  # the warp's own height (s16)
-            if x < 0x4000 and z < 0x4000:
-                step = {0: (0, -1), 1: (0, -1), 2: (0, 1), 3: (-1, 0), 4: (1, 0)}.get(w['dir'], (0, 0))
-                fx, fz = (x, z) if w['type'] in (0, 1) else (x + step[0], z + step[1])
-                t = pl.tile(pl.matrix(tr.job.zone['matrix']), fx, fz)
-                if t is not None and t[2] is not None:
-                    units = t[2]
-            y = int(round(units / 16))
+        y = warp_event_y(warp_planner(), tr.job.zone, i, x, z)
     return [f'pl_SetWarpEventPos {tr.var(vals[0])}, {tr.var(vals[1])}, {tr.var(vals[2])}, {y}']
 
 

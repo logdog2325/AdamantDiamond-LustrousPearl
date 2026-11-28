@@ -66,8 +66,8 @@ def tiles(matrix_id):
     """[(x, z)] tiles to find each unit of Pearl matrix matrix_id by (the tile its origin is on: the search box is
     2 tiles either side in x, 3 in z), in Pearl's prop order."""
     if matrix_id not in _TILES:
-        from patches import sinnoh_events
-        pl = sinnoh_events.Planner()
+        import pearl_story                  # (its Planner: only the matrix and the land are read here; 2026-11-28:
+        pl = pearl_story.warp_planner()     # a Platinum generate reads no work/world heights)
         m = pl.matrix(matrix_id)
         out = []
         for cz in range(m['height']):

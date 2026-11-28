@@ -96,7 +96,11 @@ class Planner:
     """Black 2's warp records of every installed Sinnoh zone, from Pearl's events (no ROM needed: apply() writes them,
     b2tools/warp_check.py and scene_check.py read the same records offline)."""
 
-    def __init__(self):
+    def __init__(self, heights_dir=None):
+        """heights_dir: where the tile heights come from (heights_overworld.json, heights_rooms.json,
+        heights_overworld_low.json); default work/world, the last build's. pearl_story gives Platinum's own converted
+        ones (platinum_events --heights): its moved warps must never take another version's (2026-11-28)."""
+        heights_dir = heights_dir or os.path.join(ROOT, 'work', 'world')
         self.world = world = json.load(open(version.data_path('sinnoh_world.json')))
         self.zones = json.load(open(os.path.join(PEARL, 'zones.json')))
         self.b2_of = {int(k): v['b2_zone'] for k, v in world['zones'].items()}
@@ -106,10 +110,10 @@ class Planner:
         self.heights, self.low = {}, {}
         self.stairs_fallback = []                    # stairs whose approach side is closed (reported)
         for name in ('heights_overworld.json', 'heights_rooms.json'):
-            for c, hs in json.load(open(os.path.join(ROOT, 'work', 'world', name))).items():
+            for c, hs in json.load(open(os.path.join(heights_dir, name))).items():
                 self.heights[int(c)] = {tuple(map(int, k.split(','))): y for k, y in hs.items()}
         # (the level under a bridge: sinnoh_world's heights_overworld_low, the ground where the deck is the top level)
-        low = os.path.join(ROOT, 'work', 'world', 'heights_overworld_low.json')
+        low = os.path.join(heights_dir, 'heights_overworld_low.json')
         if os.path.exists(low):
             for c, hs in json.load(open(low)).items():
                 self.low[int(c)] = {tuple(map(int, k.split(','))): y for k, y in hs.items()}

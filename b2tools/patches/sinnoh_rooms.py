@@ -162,6 +162,7 @@ def apply(files):
     os.makedirs(os.path.join(ROOT, 'work', 'world'), exist_ok=True)
     json.dump(heights, open(os.path.join(ROOT, 'work', 'world', 'heights_rooms.json'), 'w'))
     json.dump(low, open(os.path.join(ROOT, 'work', 'world', 'heights_rooms_low.json'), 'w'))   # (under bridges)
+    version.stamp_world_heights('heights_rooms.json', 'heights_rooms_low.json')   # (whose world: version.py)
 
     # matrices
     mats = narcio.load(files, 9)

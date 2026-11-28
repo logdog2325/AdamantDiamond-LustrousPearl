@@ -60,6 +60,10 @@ def apply(files):
     pd = pearl_story.PearlData()
     ids = pearl_ids.Ids()
     heights = pearl_events.Heights()
+    warps = ''
+    if version.PLATINUM:        # (2026-11-28) the generated files' moved warps at the heights this build just wrote, or stop
+        import warp_heights_check
+        warps = '; ' + warp_heights_check.guard()
     gen_s, gen_t = generated()
     by_num = pd.zones_of_script_file()          # a/0/5/6 number -> the Pearl zones on it (one each on Pearl's shared
                                                 # empty file 368: pearl_story.shared_file_zones)
@@ -129,4 +133,4 @@ def apply(files):
                          + '\n')
     if problems and not os.environ.get('PEARL_STORY_ALLOW'):
         raise SystemExit('sinnoh_story: ' + '; '.join(problems[:10]) + f' (all: {log})')
-    return f'sinnoh_story: {len(done)} zones ({len(notes)} objects left out, {len(problems)} problems; {log})'
+    return f'sinnoh_story: {len(done)} zones ({len(notes)} objects left out, {len(problems)} problems; {log}){warps}'

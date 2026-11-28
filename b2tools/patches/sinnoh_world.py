@@ -80,6 +80,7 @@ def apply(files):
     os.makedirs(os.path.join(ROOT, 'work', 'world'), exist_ok=True)
     json.dump(heights, open(os.path.join(ROOT, 'work', 'world', 'heights_overworld.json'), 'w'))   # sinnoh_events
     json.dump(low, open(os.path.join(ROOT, 'work', 'world', 'heights_overworld_low.json'), 'w'))   # (under bridges)
+    version.stamp_world_heights('heights_overworld.json', 'heights_overworld_low.json')   # (whose world: version.py)
 
     # matrix 0
     cells = [world['chunks'][str(matrix['maps'][z][x])] if matrix['maps'][z][x] != 0xffff else 0xFFFFFFFF

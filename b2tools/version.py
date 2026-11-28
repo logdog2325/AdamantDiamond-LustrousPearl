@@ -422,6 +422,42 @@ def check_inputs():
                          f'PEARL_VERSION={VERSION} python3 b2tools/gen4_extract.py first')
 
 
+# work/world/heights_*.json hold the LAST build's converted tile heights (sinnoh_world, sinnoh_rooms), Pearl's or Platinum's.
+# Each writer stamps its file's world here (2026-11-28): Platinum's generate steps once read Diamond's heights after a
+# Diamond build (pearl_story's moved warps in four zones, Griseous Platinum 1.0.1 and a first 1.1.1 build).
+WORLD_HEIGHTS = os.path.join(ROOT, 'work', 'world')
+WORLD_HEIGHTS_STAMP = os.path.join(WORLD_HEIGHTS, 'heights_version.json')
+
+
+def stamp_world_heights(*names):
+    """Record that work/world/<name> now holds this version's world's heights (called right after writing it)."""
+    import json
+    try:
+        stamp = json.load(open(WORLD_HEIGHTS_STAMP))
+    except (OSError, ValueError):
+        stamp = {}
+    stamp.update({n: _WORLD for n in names})
+    json.dump(stamp, open(WORLD_HEIGHTS_STAMP, 'w'), indent=1, sort_keys=True)
+
+
+def world_heights_of(*names):
+    """The worlds ('pearl', 'platinum', or None: not stamped) that work/world/<name> holds, one per name."""
+    import json
+    try:
+        stamp = json.load(open(WORLD_HEIGHTS_STAMP))
+    except (OSError, ValueError):
+        stamp = {}
+    return [stamp.get(n) for n in names]
+
+
+def require_world_heights(*names, why=''):
+    """Stop unless work/world/<name> holds this version's world's heights (written by this version's build)."""
+    got = world_heights_of(*names)
+    if any(g != _WORLD for g in got):
+        raise SystemExit(f'{VERSION}: work/world holds {dict(zip(names, got))} heights, not {_WORLD}\'s'
+                         f'{" (" + why + ")" if why else ""}: run sinnoh_world and sinnoh_rooms in this build first')
+
+
 def game_names(text):
     """A line of Pearl's own text that names the game as a product ("Pokémon Pearl"), with the games' new names. Only
     for those lines: "Pearl" as an item or in Pearl's story stays."""
